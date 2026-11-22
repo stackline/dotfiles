@@ -32,7 +32,6 @@ rex.bind("ctrl+t>n", "client.tab.next")
 rex.bind("ctrl+t>p", "client.tab.previous")
 
 -- Go to tab (default: cmd + <number>)
-local BASE = 1
-for i = 0, 9 do
-  rex.bind("ctrl+t>" .. i, "client.tab.goto", { index = i + BASE })
+for i = 1, 9 do
+  rex.bind("ctrl+t>" .. i, "client.tab.goto", { index = i })
 end
