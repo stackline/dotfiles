@@ -33,8 +33,7 @@ done < <(jq -r '
   (.rate_limits.seven_day.used_percentage // "null"),
   (.session_name // "" | gsub("[\n\r]"; " ")
     | if length > 28 then .[0:28] + "…" else . end),
-  (.session_name // "" | gsub("[\n\r]"; " ")
-    | if length > 20 then .[0:20] + "…" else . end),
+  (.session_name // "" | gsub("[\n\r]"; " ")),
   (.session_id // "")
 ' <<< "$input")
 
@@ -49,7 +48,7 @@ current_cache_read="${vals[7]}"
 rate_5h="${vals[8]}"
 rate_7d="${vals[9]}"
 session_title="${vals[10]}"
-session_title_short="${vals[11]}"
+session_title_full="${vals[11]}"
 session_id="${vals[12]}"
 
 repo_name="${cwd##*/}"  # ##*/ strips everything up to and including the last slash
@@ -98,22 +97,48 @@ else
   title_str=""
 fi
 
-# Rename the tmux window to the session title, so that a window list of
+# Rename the tmux window (or the Rex tab) to the session title, so that a list of
 # several parallel Claude sessions is distinguishable at a glance.
-# Set TMUX_RENAME=0 to disable. NOTE: rename-window turns off automatic-rename
-# for that window; restore with `tmux set -w automatic-rename on`.
-TMUX_RENAME="${TMUX_RENAME:-1}"
-if [ "$TMUX_RENAME" = "1" ] && [ -n "$TMUX" ] && [ -n "$TMUX_PANE" ] && [ -n "$session_title_short" ]; then
-  # Rename only when the title changed (avoids a tmux subprocess per refresh).
-  # The session id is part of the cached value so that a different session
-  # reusing the same pane id (e.g. after a tmux server restart) still renames.
-  title_cache="${TMPDIR:-/tmp}/claude-tmux-title-${TMUX_PANE#%}"
-  title_state="${session_id}	${session_title_short}"
-  cached=""
-  { IFS= read -r cached < "$title_cache"; } 2>/dev/null
-  if [ "$cached" != "$title_state" ]; then
-    printf '%s' "$title_state" > "$title_cache"
-    tmux rename-window -t "$TMUX_PANE" "$session_title_short" 2>/dev/null
+# Set TMUX_RENAME=0 / REX_RENAME=0 to disable.
+# The full title is set: tmux trims it in the window list (window-status-format in
+# tmux.conf), and Rex fades out what does not fit in the tab.
+#
+# Renaming only when the title changed avoids a subprocess per refresh. The session id is
+# part of the cached value so that a different session reusing the same pane id (e.g.
+# after a server restart) still renames.
+title_cache_path() { printf '%s/claude-title-%s' "${TMPDIR:-/tmp}" "$1"; }
+title_changed() {  # usage: title_changed <cache key>
+  local cached=""
+  { IFS= read -r cached < "$(title_cache_path "$1")"; } 2>/dev/null
+  [ "$cached" != "${session_id}	${session_title_full}" ]
+}
+title_save() {  # usage: title_save <cache key>
+  printf '%s' "${session_id}	${session_title_full}" > "$(title_cache_path "$1")"
+}
+
+if [ -n "$session_title_full" ]; then
+  # tmux: rename-window turns off automatic-rename for that window;
+  # restore with `tmux set -w automatic-rename on`.
+  if [ "${TMUX_RENAME:-1}" = "1" ] && [ -n "$TMUX" ] && [ -n "$TMUX_PANE" ]; then
+    key="tmux-${TMUX_PANE#%}"
+    if title_changed "$key" \
+      && tmux rename-window -t "$TMUX_PANE" "$session_title_full" 2>/dev/null; then
+      title_save "$key"
+    fi
+  # Rex: a renamed tab keeps its name when focus moves between panes;
+  # reset it from the app (Rename Tab) to follow the focused pane again.
+  elif [ "${REX_RENAME:-1}" = "1" ] && [ -n "$REX_BLOCK" ] && command -v rex >/dev/null; then
+    key="rex-${REX_BLOCK}"
+    if title_changed "$key"; then
+      # The window (= tab) that holds this block, e.g. "window:01a2...".
+      # --autostart=false: a status line refresh should never start a Rex server.
+      rex_window=$(rex --autostart=false block inspect "$REX_BLOCK" --json 2>/dev/null \
+        | jq -r '.block.window_id // empty' 2>/dev/null)
+      if [ -n "$rex_window" ] \
+        && rex --autostart=false window rename "$rex_window" "$session_title_full" >/dev/null 2>&1; then
+        title_save "$key"
+      fi
+    fi
   fi
 fi
 
