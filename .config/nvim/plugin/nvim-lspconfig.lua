@@ -131,7 +131,7 @@ vim.lsp.config('lua_ls', {
       },
       diagnostics = {
         disable = { 'missing-fields' },
-        globals = { 'vim' },
+        globals = { 'rex', 'vim' },
       },
     }
   }
