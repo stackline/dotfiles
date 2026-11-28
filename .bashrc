@@ -98,6 +98,11 @@ alias ssh-add-apple-use-keychanin='ssh-add --apple-use-keychain'
 # --------------------------------------
 function clip() { pbcopy < "$1"; }
 
+function yank() {
+  printf '%s' "$*" | pbcopy
+  echo "Copied: $*"
+}
+
 # Find relative path from home directory.
 function fdh() {
     fd "$@" --absolute-path | sed "s#$HOME#~#"
