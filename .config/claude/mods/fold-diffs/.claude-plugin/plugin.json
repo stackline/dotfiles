@@ -1,0 +1,5 @@
+{
+  "name": "fold-diffs",
+  "version": "0.1.0",
+  "description": "Fold Edit/Write diffs in the transcript into one line; ctrl+o shows them in full"
+}
