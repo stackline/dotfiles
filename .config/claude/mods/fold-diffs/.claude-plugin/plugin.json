@@ -1,5 +1,5 @@
 {
   "name": "fold-diffs",
   "version": "0.1.0",
-  "description": "Fold Edit/Write diffs in the transcript into one line; ctrl+o shows them in full"
+  "description": "Fold Edit/Write diffs and successful Bash output in the transcript into one line, and cut each Bash command to one line; ctrl+o shows them in full"
 }
