@@ -1,3 +1,11 @@
+// To enable this mod, add this to ~/.claude/settings.json:
+//
+// ```
+//   "env": {
+//     "CLAUDE_CODE_PLUGIN_DIRS": "~/.config/claude/mods/fold-diffs"
+//   }
+// ```
+//
 import type { Register } from 'claude-code'
 
 type Hunk = { lines: string[] }
