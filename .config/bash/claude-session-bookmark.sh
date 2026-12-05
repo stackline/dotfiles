@@ -5,45 +5,47 @@
 # Every change is appended to history.tsv, so a line removed or overwritten by mistake can be
 # copied back from there.
 
-function __ccb_file() {
-  printf '%s/ccb/bookmarks.tsv' "${XDG_DATA_HOME:-$HOME/.local/share}"
+function __csb_file() {
+  printf '%s/claude-session-bookmark/bookmarks.tsv' "${XDG_DATA_HOME:-$HOME/.local/share}"
 }
 
-function __ccb_log() {
+function __csb_log() {
   local op=$1 now line
   now=$(date '+%Y-%m-%dT%H:%M:%S')
   while IFS= read -r line; do
     if [ -n "$line" ]; then
       printf '%s\t%s\t%s\n' "$now" "$op" "$line"
     fi
-  done >>"$(dirname "$(__ccb_file)")/history.tsv"
+  done >>"$(dirname "$(__csb_file)")/history.tsv"
 }
 
-function __ccb_help() {
+function __csb_help() {
   cat <<'EOF'
-ccb                                       pick a bookmark with fzf and resume it
-ccb ls                                    list bookmarks
-ccb add [--dir D] [--model M] [--effort E] [--date YYYY-MM-DD] TITLE...
+csb is short for claude-session-bookmark.
+
+csb                                       pick a bookmark with fzf and resume it
+csb ls                                    list bookmarks
+csb add [--dir D] [--model M] [--effort E] [--date YYYY-MM-DD] TITLE...
                                           add a bookmark, or update one with the same title;
                                           an update keeps the values of the options not given,
                                           and a new one defaults to the current directory, opus,
                                           the current session's effort or xhigh, and today
-ccb rm [TITLE...]                         remove a bookmark, or pick several with fzf
+csb rm [TITLE...]                         remove a bookmark, or pick several with fzf
 
 The words of TITLE are joined into one title, so it needs no quotes.
-Inside Claude Code, use /my-ccb add, which records the project directory even after a cd.
+Inside Claude Code, use /my-csb add, which records the project directory even after a cd.
 Every add and rm is logged to history.tsv next to bookmarks.tsv, so lines can be copied back from it.
 EOF
 }
 
-function __ccb_add() {
+function __csb_add() {
   local dir="" model="" effort="" date="" title file tmp line old
   local o_dir o_model o_effort o_date
   while [ $# -gt 0 ]; do
     case "$1" in
       --dir | --model | --effort | --date)
         if [ -z "${2:-}" ]; then
-          echo "ccb add: $1 needs a value." >&2
+          echo "csb add: $1 needs a value." >&2
           return 2
         fi
         case "$1" in
@@ -60,26 +62,26 @@ function __ccb_add() {
         ;;
       -*)
         # A mistyped option would otherwise become part of the title.
-        echo "ccb add: unknown option: $1" >&2
+        echo "csb add: unknown option: $1" >&2
         return 2
         ;;
       *) break ;;
     esac
   done
-  # Joining the remaining words lets "ccb add WF-3 foo/bar" work without quotes, like /rename.
+  # Joining the remaining words lets "csb add WF-3 foo/bar" work without quotes, like /rename.
   title="$*"
   if [ -z "$title" ]; then
-    echo "ccb add: pass the session title." >&2
+    echo "csb add: pass the session title." >&2
     return 2
   fi
   if [[ $title == *$'\t'* ]]; then
-    echo "ccb add: the title cannot contain a tab." >&2
+    echo "csb add: the title cannot contain a tab." >&2
     return 2
   fi
-  file=$(__ccb_file)
+  file=$(__csb_file)
   mkdir -p "$(dirname "$file")"
   touch "$file"
-  old=$(__ccb_select keep "$file" "$title")
+  old=$(__csb_select keep "$file" "$title")
   # An update should change only what was asked, not reset the start date or directory.
   IFS=$'\t' read -r _ o_dir o_model o_effort o_date <<<"$old"
   dir=${dir:-${o_dir:-$PWD}}
@@ -89,17 +91,17 @@ function __ccb_add() {
   dir=$(cd -- "$dir" && pwd) || return 1
   line=$(printf '%s\t%s\t%s\t%s\t%s' "$title" "$dir" "$model" "$effort" "$date")
   tmp=$(mktemp) || return 1
-  __ccb_select drop "$file" "$title" >"$tmp"
+  __csb_select drop "$file" "$title" >"$tmp"
   printf '%s\n' "$line" >>"$tmp"
   command mv -- "$tmp" "$file" || return 1
   # Overwriting a title is logged as rm then add, so the overwritten values stay recoverable.
-  printf '%s\n' "$old" | __ccb_log rm
-  printf '%s\n' "$line" | __ccb_log add
+  printf '%s\n' "$old" | __csb_log rm
+  printf '%s\n' "$line" | __csb_log add
   printf 'Bookmarked: %s (%s, %s, %s, started %s)\n' "$title" "$dir" "$model" "$effort" "$date"
 }
 
 # Titles are compared in bash, because macOS awk compares strings by locale collation.
-function __ccb_select() {
+function __csb_select() {
   local mode=$1 file=$2 line t hit
   shift 2
   while IFS= read -r line || [ -n "$line" ]; do
@@ -114,10 +116,10 @@ function __ccb_select() {
   done <"$file"
 }
 
-function __ccb_rm() {
+function __csb_rm() {
   local file tmp t removed
   local -a titles=() missing=()
-  file=$(__ccb_file)
+  file=$(__csb_file)
   if [ ! -s "$file" ]; then
     echo "No bookmarks." >&2
     return 1
@@ -126,12 +128,12 @@ function __ccb_rm() {
   if [ $# -gt 0 ]; then
     titles=("$*")
   elif [ -t 0 ]; then
-    mapfile -t titles < <(__ccb_table pick |
+    mapfile -t titles < <(__csb_table pick |
       fzf --reverse --multi --delimiter=$'\x1f' --with-nth='{1}' --accept-nth=2 --header-lines=1 \
         --header='Pick bookmarks to remove (Tab for multiple)' | cut -f 1)
     [ ${#titles[@]} -gt 0 ] || return 0
   else
-    echo "ccb rm: pass the title to remove." >&2
+    echo "csb rm: pass the title to remove." >&2
     return 1
   fi
   for t in "${titles[@]}"; do
@@ -141,11 +143,11 @@ function __ccb_rm() {
     printf 'Not bookmarked: %s\n' "${missing[@]}" >&2
     return 1
   fi
-  removed=$(__ccb_select keep "$file" "${titles[@]}")
+  removed=$(__csb_select keep "$file" "${titles[@]}")
   tmp=$(mktemp) || return 1
-  __ccb_select drop "$file" "${titles[@]}" >"$tmp"
+  __csb_select drop "$file" "${titles[@]}" >"$tmp"
   command mv -- "$tmp" "$file" || return 1
-  printf '%s\n' "$removed" | __ccb_log rm
+  printf '%s\n' "$removed" | __csb_log rm
   printf 'Removed: %s\n' "${titles[@]}"
 }
 
@@ -154,7 +156,7 @@ function __ccb_rm() {
 # Columns are padded by display width, because wide characters such as Japanese take two cells,
 # and Perl knows each character's East Asian Width without extra tools.
 # Only the last directory name is shown, because a full path gets cut off in a narrow terminal.
-function __ccb_table() {
+function __csb_table() {
   perl -CSDA -Mutf8 -e '
     my $mode = shift;
     my @data;
@@ -191,28 +193,28 @@ function __ccb_table() {
         print join("  ", map { cell($rows[$i], $_) } 0 .. $#w), "\x1f", $raw[$i], "\n";
       }
     }
-  ' "$1" <"$(__ccb_file)"
+  ' "$1" <"$(__csb_file)"
 }
 
-function __ccb_ls() {
-  if [ ! -s "$(__ccb_file)" ]; then
-    echo "No bookmarks. Add one with ccb add."
+function __csb_ls() {
+  if [ ! -s "$(__csb_file)" ]; then
+    echo "No bookmarks. Add one with csb add."
     return 0
   fi
-  __ccb_table box
+  __csb_table box
 }
 
-function __ccb_open() {
+function __csb_open() {
   local picked title dir model effort
   if [ ! -t 0 ]; then
-    echo "ccb: run this from a terminal." >&2
+    echo "csb: run this from a terminal." >&2
     return 1
   fi
-  if [ ! -s "$(__ccb_file)" ]; then
-    echo "No bookmarks. Add one with ccb add."
+  if [ ! -s "$(__csb_file)" ]; then
+    echo "No bookmarks. Add one with csb add."
     return 0
   fi
-  picked=$(__ccb_table pick |
+  picked=$(__csb_table pick |
     fzf --reverse --delimiter=$'\x1f' --with-nth='{1}' --accept-nth=2 --header-lines=1 \
       --header='Pick a session to resume') || return 0
   IFS=$'\t' read -r title dir model effort _ <<<"$picked"
@@ -222,13 +224,15 @@ function __ccb_open() {
   claude --resume "$title" --model "$model" --effort "$effort"
 }
 
-function ccb() {
+function claude-session-bookmark() {
   case "${1:-}" in
-    "") __ccb_open ;;
-    ls) __ccb_ls ;;
-    add) shift; __ccb_add "$@" ;;
-    rm) shift; __ccb_rm "$@" ;;
-    -h | --help | help) __ccb_help ;;
-    *) echo "ccb: unknown subcommand: $1" >&2; __ccb_help >&2; return 2 ;;
+    "") __csb_open ;;
+    ls) __csb_ls ;;
+    add) shift; __csb_add "$@" ;;
+    rm) shift; __csb_rm "$@" ;;
+    -h | --help | help) __csb_help ;;
+    *) echo "csb: unknown subcommand: $1" >&2; __csb_help >&2; return 2 ;;
   esac
 }
+
+alias csb=claude-session-bookmark
