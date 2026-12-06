@@ -66,7 +66,6 @@ brew 'nkf'
 brew 'nmap'
 brew 'silicon'
 brew 'ripgrep'
-brew 'macos-trash' # Move files to the trash
 brew 'mas' # Mac App Store CLI
 brew 'tmux'
 brew 'tree'
