@@ -68,8 +68,6 @@ brew 'silicon'
 brew 'ripgrep'
 brew 'macos-trash' # Move files to the trash
 brew 'mas' # Mac App Store CLI
-# TODO: See if I can use Zellij instead of tmux as a terminal multiplexer.
-# brew 'zellij'
 brew 'tmux'
 brew 'tree'
 brew 'universal-ctags'
