@@ -173,6 +173,18 @@ function update-various-packages() {
     # TODO: Update only if outdated packages exist.
     # npm update -g
   fi
+
+  echo '' # spacer
+
+  if command -v mas 1>/dev/null 2>/dev/null; then
+    echo::bold '[app store: mas outdated]'
+    mas outdated
+
+    echo '' # spacer
+  fi
+
+  echo::bold '[macOS: softwareupdate --list]'
+  softwareupdate --list 2>&1
 }
 
 function check-trailing-character-hexdump() {
