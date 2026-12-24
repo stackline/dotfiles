@@ -17,6 +17,9 @@ local function buf_get_filename(self)
   if self.filename == '' then
     return '[No Name]'
   end
+  if self.git_root_path == '' then
+    return self.filename
+  end
 
   -- NOTE: How to get the relative path
   --
@@ -41,44 +44,63 @@ local function buf_get_filename(self)
   return relative_path
 end
 
+local function read_first_line(path)
+  local file_handle = io.open(path, 'r')
+  if file_handle == nil then
+    return nil
+  end
+  local line = file_handle:read('l')
+  file_handle:close()
+  return line
+end
+
+-- Return the directory of the HEAD file and the directory of the config file.
+--
+-- Both are usually ".git", but in worktrees and submodules, ".git" is a file
+-- that has the path to the actual directory.
+--
+--   ex) gitdir: /foo/bar/repository_root/.git/worktrees/baz
+--
+local function find_git_dirs(git_root_path)
+  local dot_git = git_root_path .. '/.git'
+  local git_dir = (read_first_line(dot_git) or ''):match('^gitdir: (.+)$')
+  if git_dir == nil then
+    return dot_git, dot_git
+  end
+
+  local function resolve(base, path)
+    return vim.startswith(path, '/') and path or base .. '/' .. path
+  end
+  git_dir = resolve(git_root_path, git_dir)
+
+  -- Worktrees share the config file of the main repository.
+  local common_dir = read_first_line(git_dir .. '/commondir')
+  return git_dir, common_dir and resolve(git_dir, common_dir) or git_dir
+end
+
 local function buf_get_repository_name(self)
   if self.git_root_path == '' then
     return ''
   end
 
-  -- Get a file handle of git config.
-  local git_config_path = self.git_root_path .. '/.git/config'
-  local file_handle = io.open(git_config_path, 'r')
-  if file_handle == nil then
-    return ''
-  end
-
-  -- Parse git config.
-  local t = {}
-  local section
-  for line in file_handle:lines() do
-    local matched = string.match(line, "^%[(.+)%]$")
-
-    if matched ~= nil then
-      section = matched
-      t[section] = {}
-    else
-      local element = vim.split(line, '=', { plain = true, trimempty = true })
-      local name = element[1]:gsub(" ", ""):gsub("\t", "")
-      local value = element[2]:gsub(" ", ""):gsub("\t", "")
-      t[section][name] = value
+  -- Extract the repository name from the URL of origin.
+  local _, config_dir = find_git_dirs(self.git_root_path)
+  local file_handle = io.open(config_dir .. '/config', 'r')
+  if file_handle ~= nil then
+    local section
+    for line in file_handle:lines() do
+      section = line:match('^%[(.+)%]$') or section
+      local url = section == 'remote "origin"' and line:match('^%s*url%s*=%s*(.-)%s*$')
+      if url then
+        file_handle:close()
+        return (url:gsub('/+$', ''):gsub('%.git$', ''):match('[^/:]+$')) or ''
+      end
     end
+    file_handle:close()
   end
-  file_handle:close()
 
-  -- Extract repository name.
-  local remote_repository_url = t['remote "origin"']['url']
-  local url_parts = vim.split(remote_repository_url, '/', { plain = true, trimempty = true })
-  local end_of_path = url_parts[#url_parts]
-  local path_parts = vim.split(end_of_path, '.', { plain = true, trimempty = true })
-  local repository_name = path_parts[1]
-
-  return repository_name
+  -- Without origin, use the directory name.
+  return vim.fs.basename(self.git_root_path)
 end
 
 local function buf_get_branch_name(self)
@@ -86,34 +108,14 @@ local function buf_get_branch_name(self)
     return ''
   end
 
-  -- Get a file handle of git config.
-  local git_head_path = self.git_root_path .. '/.git/HEAD'
-  local file_handle = io.open(git_head_path, 'r')
-  if file_handle == nil then
-    return ''
-  end
-  local head_info = file_handle:read("l")
-  file_handle:close()
-
-  -- Parse git HEAD.
-  --
   -- ### Format of HEAD file
   --
   -- HEAD refers to a specific branch => ref: refs/heads/any_branch_name
   -- HEAD refers to a specific commit => any_commit_hash
   --
-  local refer_to_branch = (head_info:match("^ref: ") ~= nil)
-
-  if refer_to_branch then
-    local head_parts = vim.split(head_info, ':', { plain = true, trimempty = true })
-    local head_ref = head_parts[2]
-    local head_ref_parts = vim.split(head_ref, '/', { plain = true, trimempty = true })
-    local branch_name = head_ref_parts[#head_ref_parts]
-    return branch_name
-  else
-    local commit_hash = head_info:sub(1,7)
-    return commit_hash
-  end
+  local head_dir = find_git_dirs(self.git_root_path)
+  local head_info = read_first_line(head_dir .. '/HEAD') or ''
+  return head_info:match('^ref: refs/heads/(.+)$') or head_info:sub(1, 7)
 end
 
 local function init(buf_filename)
