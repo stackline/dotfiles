@@ -32,7 +32,7 @@ done < <(jq -r '
   (.rate_limits.five_hour.used_percentage // "null"),
   (.rate_limits.seven_day.used_percentage // "null"),
   (.session_name // "" | gsub("[\n\r]"; " ")
-    | if length > 28 then .[0:28] + "…" else . end),
+    | if length > 18 then .[0:15] + "..." else . end),
   (.session_name // "" | gsub("[\n\r]"; " ")),
   (.session_id // "")
 ' <<< "$input")
@@ -90,7 +90,8 @@ else
 fi
 rate_str=" | 5h:${rate_5h_disp}, 7d:${rate_7d_disp}"
 
-# Session title (empty until Claude generates one, i.e. before the first turn)
+# Session title, cut to 18 characters including the "..." (in the jq call above)
+# (empty until Claude generates one, i.e. before the first turn)
 if [ -n "$session_title" ]; then
   title_str="[${session_title}] "
 else
