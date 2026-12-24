@@ -55,6 +55,7 @@ vim.lsp.config('graphql', {
 
 -- ref. https://github.com/golang/tools/blob/master/gopls/doc/vim.md#custom-configuration
 vim.lsp.config('gopls', {
+  filetypes = { 'go', 'gomod', 'gowork' },
   settings = {
     gopls = {
       staticcheck = false,
@@ -85,6 +86,7 @@ vim.lsp.enable('vimls')                           -- vim-language-server
 
 -- C++
 vim.lsp.config('clangd', {
+  filetypes = { 'c', 'cpp', 'objc', 'objcpp', 'cuda' },
   -- Server-specific settings
   cmd = { 'clangd', '--background-index', '-header-insertion=never' },
   init_options = {
@@ -133,6 +135,7 @@ vim.lsp.enable('lua_ls')
 -- Suppress diagnostic code 513 (PropertyExpected, 0x201 in vscode-json-languageservice),
 -- which is a false positive triggered by the "config" property in certain YAML files.
 vim.lsp.config('yamlls', {
+  filetypes = { 'yaml', 'yaml.docker-compose' },
   handlers = {
     ['textDocument/publishDiagnostics'] = function(err, result, ctx)
       if result and result.diagnostics then
