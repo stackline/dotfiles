@@ -1,3 +1,7 @@
+local function print_error(message)
+  vim.api.nvim_echo({ { message } }, true, { err = true })
+end
+
 local function open_in_github_with_commit_hash()
   ----------------------------------------------------------
   -- Construct the gh browse command
@@ -8,7 +12,7 @@ local function open_in_github_with_commit_hash()
   -- Calculate the relative path from the current working directory
   local relative_path = vim.fn.fnamemodify(current_file_full_path, ":.")
   if relative_path == "" then
-    vim.api.nvim_err_writeln("Error: Could not determine relative path.")
+    print_error("Error: Could not determine relative path.")
     return
   end
 
@@ -17,7 +21,7 @@ local function open_in_github_with_commit_hash()
   commit_hash = string.gsub(commit_hash, "\n$", "")  -- Remove trailing newline
 
   if vim.v.shell_error ~= 0 or commit_hash == "" then
-    vim.api.nvim_err_writeln("Error getting commit hash for " .. relative_path)
+    print_error("Error getting commit hash for " .. relative_path)
     return
   end
 
@@ -35,7 +39,7 @@ local function open_in_github_with_commit_hash()
 
   -- Check for errors
   if vim.v.shell_error ~= 0 then
-    vim.api.nvim_err_writeln("Error executing gh browse: " .. result)
+    print_error("Error executing gh browse: " .. result)
   else
     print("Opened " .. relative_path .. " in GitHub (commit " .. commit_hash .. ", line " .. current_line .. ").")
   end
