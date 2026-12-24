@@ -125,6 +125,12 @@ vim.lsp.config('lua_ls', {
         disable = { 'missing-fields' },
         globals = { 'rex', 'vim' },
       },
+      -- Let the server know the Neovim Lua API (vim.api, vim.o, etc.).
+      runtime = { version = 'LuaJIT' },
+      workspace = {
+        checkThirdParty = false,
+        library = { vim.env.VIMRUNTIME },
+      },
     }
   }
 })

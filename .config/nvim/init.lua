@@ -148,7 +148,6 @@ vim.pack.add({
   gh('nvim-tree/nvim-web-devicons'),    -- used by alpha-nvim, lspsaga.nvim and lualine.nvim
   gh('williamboman/mason.nvim'),
   gh('neovim/nvim-lspconfig'),          -- configs for Neovim LSP
-  gh('folke/lazydev.nvim'),             -- enable lua-language-server to support Neovim lua API
   gh('nvimdev/lspsaga.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   gh('goolord/alpha-nvim'),             -- start screen
@@ -176,10 +175,6 @@ local function on_first(event, pattern, callback)
     end,
   })
 end
-
-on_first('FileType', 'lua', function()
-  require('lazydev').setup({})
-end)
 
 on_first('InsertEnter', '*', function()
   -- <CR> is mapped in plugin/completion.lua.
