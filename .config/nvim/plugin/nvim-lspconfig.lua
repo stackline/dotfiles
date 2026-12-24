@@ -1,3 +1,5 @@
+local diagnostic_float_group = vim.api.nvim_create_augroup('UserDiagnosticFloat', {})
+
 -- Use LspAttach autocommand to only map the following keys
 -- after the language server attaches to the current buffer
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -35,7 +37,12 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
     -- Show line diagnostics automatically in hover window
     -- ref. https://github.com/neovim/nvim-lspconfig/wiki/UI-customization#show-line-diagnostics-automatically-in-hover-window
+    --
+    -- NOTE: LspAttach fires for each client and each time the file is reopened,
+    -- so remove the previous one to avoid registering it twice.
+    vim.api.nvim_clear_autocmds({ group = diagnostic_float_group, buffer = ev.buf })
     vim.api.nvim_create_autocmd("CursorHold", {
+      group = diagnostic_float_group,
       buffer = ev.buf,
       callback = function()
         local floatopts = {
