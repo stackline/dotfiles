@@ -140,8 +140,8 @@ fi
 # Utilities
 # --------------------------------------
 function update-various-packages() {
-  echo::bold '[neovim: lazy sync]'
-  nvim --headless "+Lazy! sync" +qa
+  echo::bold '[neovim: vim.pack update]'
+  nvim --headless '+packupdate!' +qa
 
   echo '' # spacer
 

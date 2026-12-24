@@ -1,7 +1,5 @@
 -- Headless script to update all installed Mason packages.
 -- Usage: nvim --headless -c "luafile ~/.config/nvim/headless/mason_update.lua"
-require("lazy").load({ plugins = { "mason.nvim" } })
-
 local registry = require("mason-registry")
 
 registry.refresh(vim.schedule_wrap(function()

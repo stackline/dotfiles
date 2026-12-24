@@ -107,131 +107,114 @@ end, { desc = 'Diagnostics (quickfix)' })
 
 
 ------------------------------------------------------------
--- Bootstrap lazy.nvim
+-- vim.pack
 ------------------------------------------------------------
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.uv.fs_stat(lazypath) then
-  vim.fn.system({
-    "git",
-    "clone",
-    "--filter=blob:none",
-    "https://github.com/folke/lazy.nvim.git",
-    "--branch=stable", -- latest stable release
-    lazypath,
-  })
-end
-vim.opt.rtp:prepend(lazypath)
+-- Cache byte-compiled Lua modules to speed up startup.
+vim.loader.enable()
 
-local plugins = {
+-- Update treesitter parsers together with nvim-treesitter.
+-- NOTE: Define this before vim.pack.add(), which may trigger the event.
+vim.api.nvim_create_autocmd('PackChanged', {
+  callback = function(ev)
+    if ev.data.spec.name ~= 'nvim-treesitter' or ev.data.kind ~= 'update' then
+      return
+    end
+    local task = require('nvim-treesitter').update(nil, { summary = true })
+    -- In headless mode, nvim quits right after the update, so wait for the parsers to be compiled.
+    if #vim.api.nvim_list_uis() == 0 then
+      task:wait(300000)
+    end
+  end,
+})
+
+local function gh(repo)
+  return 'https://github.com/' .. repo
+end
+
+-- `data.load` is a flag of our own, read by the `load` function at the end of this call.
+-- `false` means: install the plugin, but don't load it at startup.
+vim.pack.add({
   -- Vim script plugins
-  { "junegunn/fzf" },
-  { "junegunn/fzf.vim" }, -- fuzzy finder
-  { "tpope/vim-fugitive", cmd = "Git" }, -- git wrapper
+  gh('junegunn/fzf'),
+  gh('junegunn/fzf.vim'),     -- fuzzy finder
+  gh('tpope/vim-fugitive'),   -- git wrapper
 
   -- Lua plugins
   {
-    "EdenEast/nightfox.nvim", -- color scheme
-    lazy = false,
-    priority = 1000,
+    src = gh('EdenEast/nightfox.nvim'), -- color scheme
     -- ref. https://github.com/termstandard/colors#truecolor-detection
-    cond = (vim.env.COLORTERM == 'truecolor'),
+    data = { load = vim.env.COLORTERM == 'truecolor' },
   },
-  {
-    -- Configs for Neovim LSP
-    "neovim/nvim-lspconfig",
-    dependencies = {
-      "williamboman/mason.nvim",
-
-      -- Settings to enable lua-language-server to support Neovim lua API
-      { "folke/lazydev.nvim", ft = "lua", opts = {} },
-    }
-  },
-  {
-    'nvimdev/lspsaga.nvim',
-    event = "LspAttach",
-    config = function()
-      require('lspsaga').setup({
-        lightbulb = { enable = false },
-        symbol_in_winbar = { enable = true },
-      })
-    end,
-    dependencies = {
-      'nvim-treesitter/nvim-treesitter', -- optional
-      'nvim-tree/nvim-web-devicons'      -- optional
-    }
-  },
-  {
-    "nvim-treesitter/nvim-treesitter",
-    branch = "main",
-    lazy = false, -- lazy-loading is not supported on the main branch
-    build = ":TSUpdate",
-  },
-  {
-    "RRethy/nvim-treesitter-endwise",
-    -- Load it only for the filetypes that use `end`-like keywords.
-    ft = { "bash", "lua", "ruby", "sh" },
-    dependencies = { "nvim-treesitter/nvim-treesitter" },
-  },
-  {
-    "hrsh7th/nvim-cmp", -- completion engine
-    dependencies = {
-      "hrsh7th/cmp-nvim-lsp",     -- completion source for neovim builtin LSP client
-      "hrsh7th/cmp-buffer",       -- completion source for buffer words
-      "hrsh7th/cmp-path",         -- completion source for path
-      "hrsh7th/cmp-cmdline",      -- completion source for vim's cmdline
-      "onsails/lspkind.nvim",     -- pictograms for completion items
-    }
-  },
-  {
-    'goolord/alpha-nvim', -- start screen
-    dependencies = {
-      'nvim-tree/nvim-web-devicons'
-    },
-    config = function ()
-      local startify = require'alpha.themes.startify'
-      -- Replace the default neovim ASCII logo with a simple one-line header.
-      startify.section.header.val = { "alpha-nvim" }
-      require'alpha'.setup(startify.config)
+  gh('nvim-tree/nvim-web-devicons'),    -- used by alpha-nvim, lspsaga.nvim and lualine.nvim
+  gh('williamboman/mason.nvim'),
+  gh('neovim/nvim-lspconfig'),          -- configs for Neovim LSP
+  gh('folke/lazydev.nvim'),             -- enable lua-language-server to support Neovim lua API
+  gh('nvimdev/lspsaga.nvim'),
+  { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
+  { src = gh('RRethy/nvim-treesitter-endwise'), data = { load = false } },
+  gh('hrsh7th/nvim-cmp'),               -- completion engine
+  gh('hrsh7th/cmp-nvim-lsp'),           -- completion source for neovim builtin LSP client
+  gh('hrsh7th/cmp-buffer'),             -- completion source for buffer words
+  gh('hrsh7th/cmp-path'),               -- completion source for path
+  gh('hrsh7th/cmp-cmdline'),            -- completion source for vim's cmdline
+  gh('onsails/lspkind.nvim'),           -- pictograms for completion items
+  gh('goolord/alpha-nvim'),             -- start screen
+  gh('windwp/nvim-autopairs'),
+  gh('nvim-lualine/lualine.nvim'),      -- statusline and tabline
+  gh('lewis6991/gitsigns.nvim'),        -- display git diff signs
+}, {
+  load = function(plugin)
+    if vim.tbl_get(plugin.spec, 'data', 'load') ~= false then
+      -- With the bang, `plugin/` files are sourced later in the normal startup sequence.
+      vim.cmd.packadd({ plugin.spec.name, bang = true })
     end
-  },
-  {
-    "windwp/nvim-autopairs",
-    event = "InsertEnter",
-    opts = {}
-  },
-  {
-    "nvim-lualine/lualine.nvim", -- statusline and tabline
-    dependencies = {
-      "nvim-tree/nvim-web-devicons"
-    }
-  },
-  { "lewis6991/gitsigns.nvim" }, -- display git diff signs
-}
+  end,
+})
 
-local opts = {
-  ui = {
-    -- Display single border on the UI window.
-    border = "single",
-  },
-  -- Output options for headless mode
-  headless = {
-    -- show the output from process commands like git (default: true)
-    -- note: If true, line break is unstable on output. If false, line break is guaranteed.
-    process = false,
-    -- show log messages
-    log = true,
-    -- show task start/end (default: true)
-    task = false,
-    -- use ansi colors
-    colors = true,
-  },
-  -- no plugins require luarocks, so disable luarocks support.
-  rocks = {
-    enabled = false,
-  }
-}
+-- Run the callback only for the first matching event.
+-- `once = true` is not enough because it applies to each pattern separately.
+local function on_first(event, pattern, callback)
+  local id
+  id = vim.api.nvim_create_autocmd(event, {
+    pattern = pattern,
+    callback = function(ev)
+      vim.api.nvim_del_autocmd(id)
+      callback(ev)
+    end,
+  })
+end
 
-require("lazy").setup(plugins, opts)
+on_first('FileType', 'lua', function()
+  require('lazydev').setup({})
+end)
+
+-- Load it only for the filetypes that use `end`-like keywords.
+on_first('FileType', { 'bash', 'lua', 'ruby', 'sh' }, function(ev)
+  vim.cmd.packadd('nvim-treesitter-endwise')
+  -- The FileType autocommand of the plugin misses the current event, so attach it here.
+  local lang = vim.treesitter.language.get_lang(ev.match)
+  if require('nvim-treesitter-endwise').is_supported(lang) then
+    require('nvim-treesitter.endwise').attach(ev.buf)
+  end
+end)
+
+on_first('InsertEnter', '*', function()
+  require('nvim-autopairs').setup({})
+end)
+
+on_first('LspAttach', '*', function(ev)
+  require('lspsaga').setup({
+    lightbulb = { enable = false },
+    symbol_in_winbar = { enable = true },
+  })
+  -- The LspAttach autocommand of the plugin misses the current event, so run it here.
+  vim.api.nvim_exec_autocmds('LspAttach', {
+    group = 'LspsagaSymbols',
+    buffer = ev.buf,
+    data = ev.data,
+    modeline = false,
+  })
+end)
 
 
 ------------------------------------------------------------
