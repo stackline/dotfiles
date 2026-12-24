@@ -64,14 +64,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- -------------------------------------
--- nvim-cmp autocompletion
--- ref. https://github.com/neovim/nvim-lspconfig/wiki/Autocompletion#nvim-cmp
--- -------------------------------------
--- Apply cmp_nvim_lsp capabilities to all LSP servers globally.
--- ref. https://github.com/hrsh7th/cmp-nvim-lsp#setup
-vim.lsp.config('*', { capabilities = require('cmp_nvim_lsp').default_capabilities() })
-
 -- GraphQL: restrict to .graphql files only (exclude typescriptreact, javascriptreact)
 -- note: requires a graphql config file
 -- ref. https://github.com/graphql/graphiql/blob/main/packages/graphql-language-service-server/README.md#graphql-configuration-file

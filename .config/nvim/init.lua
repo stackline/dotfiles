@@ -152,12 +152,6 @@ vim.pack.add({
   gh('nvimdev/lspsaga.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   { src = gh('RRethy/nvim-treesitter-endwise'), data = { load = false } },
-  gh('hrsh7th/nvim-cmp'),               -- completion engine
-  gh('hrsh7th/cmp-nvim-lsp'),           -- completion source for neovim builtin LSP client
-  gh('hrsh7th/cmp-buffer'),             -- completion source for buffer words
-  gh('hrsh7th/cmp-path'),               -- completion source for path
-  gh('hrsh7th/cmp-cmdline'),            -- completion source for vim's cmdline
-  gh('onsails/lspkind.nvim'),           -- pictograms for completion items
   gh('goolord/alpha-nvim'),             -- start screen
   gh('windwp/nvim-autopairs'),
   gh('nvim-lualine/lualine.nvim'),      -- statusline and tabline
@@ -199,7 +193,8 @@ on_first('FileType', { 'bash', 'lua', 'ruby', 'sh' }, function(ev)
 end)
 
 on_first('InsertEnter', '*', function()
-  require('nvim-autopairs').setup({})
+  -- <CR> is mapped in plugin/completion.lua.
+  require('nvim-autopairs').setup({ map_cr = false })
 end)
 
 on_first('LspAttach', '*', function(ev)
