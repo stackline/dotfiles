@@ -13,7 +13,7 @@ local function open_in_github_with_commit_hash()
   end
 
   -- Get the latest commit hash for the current file using git log
-  local commit_hash = vim.fn.system("git log --pretty=format:\"%h\" -1 " .. vim.fn.fnameescape(relative_path))
+  local commit_hash = vim.fn.system({ 'git', 'log', '--pretty=format:%h', '-1', '--', relative_path })
   commit_hash = string.gsub(commit_hash, "\n$", "")  -- Remove trailing newline
 
   if vim.v.shell_error ~= 0 or commit_hash == "" then
@@ -25,7 +25,8 @@ local function open_in_github_with_commit_hash()
   local current_line = vim.fn.line(".")
 
   -- Construct the gh browse command with the commit hash and line number
-  local command = "gh browse --commit=" .. commit_hash .. " " .. relative_path .. ":" .. current_line
+  -- NOTE: Use a list to pass the file name as is, without going through the shell.
+  local command = { 'gh', 'browse', '--commit=' .. commit_hash, relative_path .. ':' .. current_line }
 
   ----------------------------------------------------------
   -- Execute the gh browse command
