@@ -163,37 +163,30 @@ vim.pack.add({
   end,
 })
 
--- Run the callback only for the first matching event.
--- `once = true` is not enough because it applies to each pattern separately.
-local function on_first(event, pattern, callback)
-  local id
-  id = vim.api.nvim_create_autocmd(event, {
-    pattern = pattern,
-    callback = function(ev)
-      vim.api.nvim_del_autocmd(id)
-      callback(ev)
-    end,
-  })
-end
+vim.api.nvim_create_autocmd('InsertEnter', {
+  once = true,
+  callback = function()
+    -- <CR> is mapped in plugin/completion.lua.
+    require('nvim-autopairs').setup({ map_cr = false })
+  end,
+})
 
-on_first('InsertEnter', '*', function()
-  -- <CR> is mapped in plugin/completion.lua.
-  require('nvim-autopairs').setup({ map_cr = false })
-end)
-
-on_first('LspAttach', '*', function(ev)
-  require('lspsaga').setup({
-    lightbulb = { enable = false },
-    symbol_in_winbar = { enable = true },
-  })
-  -- The LspAttach autocommand of the plugin misses the current event, so run it here.
-  vim.api.nvim_exec_autocmds('LspAttach', {
-    group = 'LspsagaSymbols',
-    buffer = ev.buf,
-    data = ev.data,
-    modeline = false,
-  })
-end)
+vim.api.nvim_create_autocmd('LspAttach', {
+  once = true,
+  callback = function(ev)
+    require('lspsaga').setup({
+      lightbulb = { enable = false },
+      symbol_in_winbar = { enable = true },
+    })
+    -- The LspAttach autocommand of the plugin misses the current event, so run it here.
+    vim.api.nvim_exec_autocmds('LspAttach', {
+      group = 'LspsagaSymbols',
+      buffer = ev.buf,
+      data = ev.data,
+      modeline = false,
+    })
+  end,
+})
 
 
 ------------------------------------------------------------
