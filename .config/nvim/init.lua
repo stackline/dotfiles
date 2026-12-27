@@ -131,8 +131,6 @@ local function gh(repo)
   return 'https://github.com/' .. repo
 end
 
--- `data.load` is a flag of our own, read by the `load` function at the end of this call.
--- `false` means: install the plugin, but don't load it at startup.
 vim.pack.add({
   -- Vim script plugins
   gh('junegunn/fzf'),
@@ -140,11 +138,6 @@ vim.pack.add({
   gh('tpope/vim-fugitive'),   -- git wrapper
 
   -- Lua plugins
-  {
-    src = gh('EdenEast/nightfox.nvim'), -- color scheme
-    -- ref. https://github.com/termstandard/colors#truecolor-detection
-    data = { load = vim.env.COLORTERM == 'truecolor' },
-  },
   gh('nvim-tree/nvim-web-devicons'),    -- used by alpha-nvim, lspsaga.nvim and lualine.nvim
   gh('williamboman/mason.nvim'),
   gh('neovim/nvim-lspconfig'),          -- configs for Neovim LSP
@@ -154,13 +147,6 @@ vim.pack.add({
   gh('windwp/nvim-autopairs'),
   gh('nvim-lualine/lualine.nvim'),      -- statusline and tabline
   gh('lewis6991/gitsigns.nvim'),        -- display git diff signs
-}, {
-  load = function(plugin)
-    if vim.tbl_get(plugin.spec, 'data', 'load') ~= false then
-      -- With the bang, `plugin/` files are sourced later in the normal startup sequence.
-      vim.cmd.packadd({ plugin.spec.name, bang = true })
-    end
-  end,
 })
 
 vim.api.nvim_create_autocmd('InsertEnter', {
