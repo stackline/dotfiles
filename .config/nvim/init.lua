@@ -87,6 +87,13 @@ vim.diagnostic.config({
   virtual_text = true,
 })
 
+-- Show the full message in a float when the cursor stays on a diagnostic.
+vim.api.nvim_create_autocmd('CursorHold', {
+  callback = function()
+    vim.diagnostic.open_float({ scope = 'cursor', focus = false })
+  end,
+})
+
 vim.keymap.set('n', 'tt', function()
   if vim.fn.getqflist({ winid = 0 }).winid ~= 0 then
     vim.cmd.cclose()

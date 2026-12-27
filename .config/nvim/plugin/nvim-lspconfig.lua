@@ -1,5 +1,3 @@
-local diagnostic_float_group = vim.api.nvim_create_augroup('UserDiagnosticFloat', {})
-
 -- Use only treesitter for syntax highlighting, so that colors are easy to adjust.
 vim.lsp.semantic_tokens.enable(false)
 
@@ -12,27 +10,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', '<space>f', function()
       vim.lsp.buf.format { async = true }
     end, { buffer = ev.buf })
-
-    -- Show line diagnostics automatically in hover window
-    -- ref. https://github.com/neovim/nvim-lspconfig/wiki/UI-customization#show-line-diagnostics-automatically-in-hover-window
-    --
-    -- NOTE: LspAttach fires for each client and each time the file is reopened,
-    -- so remove the previous one to avoid registering it twice.
-    vim.api.nvim_clear_autocmds({ group = diagnostic_float_group, buffer = ev.buf })
-    vim.api.nvim_create_autocmd("CursorHold", {
-      group = diagnostic_float_group,
-      buffer = ev.buf,
-      callback = function()
-        local floatopts = {
-          focusable = false,
-          close_events = { "BufLeave", "CursorMoved", "InsertEnter", "FocusLost" },
-          source = 'if_many', -- instead of 'always'
-          prefix = ' ',
-          scope = 'cursor',
-        }
-        vim.diagnostic.open_float(nil, floatopts)
-      end
-    })
 
     -- After an LSP client attaches to a buffer, display LSP client names on lualine.
     -- ref. https://neovim.io/doc/user/lsp.html#lsp-events
