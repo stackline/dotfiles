@@ -139,7 +139,7 @@ vim.pack.add({
   gh('williamboman/mason.nvim'),
   gh('neovim/nvim-lspconfig'),          -- configs for Neovim LSP
   gh('nvimdev/lspsaga.nvim'),
-  { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
+  gh('nvim-treesitter/nvim-treesitter'),
   gh('goolord/alpha-nvim'),             -- start screen
   gh('windwp/nvim-autopairs'),
   gh('nvim-lualine/lualine.nvim'),      -- statusline and tabline
