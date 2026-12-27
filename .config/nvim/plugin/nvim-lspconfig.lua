@@ -66,17 +66,6 @@ vim.lsp.config('gopls', {
   }
 })
 
--- Docker Compose
--- docker_compose_language_service attaches only to this filetype, which Neovim doesn't detect.
-vim.filetype.add({
-  filename = {
-    ['compose.yaml'] = 'yaml.docker-compose',
-    ['compose.yml'] = 'yaml.docker-compose',
-    ['docker-compose.yaml'] = 'yaml.docker-compose',
-    ['docker-compose.yml'] = 'yaml.docker-compose',
-  },
-})
-
 vim.lsp.enable('bashls')                          -- bash-language-server
 vim.lsp.enable('docker_compose_language_service') -- docker-compose-language-service
 vim.lsp.enable('gopls')                           -- gopls
