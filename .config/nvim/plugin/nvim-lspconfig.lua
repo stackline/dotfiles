@@ -1,5 +1,8 @@
 local diagnostic_float_group = vim.api.nvim_create_augroup('UserDiagnosticFloat', {})
 
+-- Use only treesitter for syntax highlighting, so that colors are easy to adjust.
+vim.lsp.semantic_tokens.enable(false)
+
 -- Set up the buffer after a language server attaches to it.
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('UserLspConfig', {}),
