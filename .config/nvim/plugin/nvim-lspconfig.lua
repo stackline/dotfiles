@@ -35,12 +35,13 @@ vim.lsp.config('graphql', {
 
 -- ref. https://github.com/golang/tools/blob/master/gopls/doc/vim.md#custom-configuration
 vim.lsp.config('gopls', {
-  filetypes = { 'go', 'gomod', 'gowork' },
+  filetypes = { 'go', 'gomod', 'gowork', 'gotmpl' },
   settings = {
     gopls = {
       staticcheck = false,
+      templateExtensions = { 'gotmpl', 'tmpl' },
     }
-  }
+  },
 })
 
 vim.lsp.enable('bashls')                          -- bash-language-server

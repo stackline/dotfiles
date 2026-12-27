@@ -10,6 +10,7 @@ ts.install({
   'cpp',
   'cue',
   'go',
+  'gotmpl',
   'graphql',
   'hcl',
   'javascript',

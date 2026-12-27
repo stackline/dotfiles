@@ -1,4 +1,7 @@
 vim.filetype.add({
+  extension = {
+    gotmpl = 'gotmpl',
+  },
   filename = {
     ['.bashrc_local'] = 'sh',
     ['.env.development'] = 'sh',
