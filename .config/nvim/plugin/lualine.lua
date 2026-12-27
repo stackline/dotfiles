@@ -151,6 +151,7 @@ local nvim_web_devicons = require 'nvim-web-devicons'
 -- ref. Default configuration
 -- https://github.com/nvim-lualine/lualine.nvim#default-configuration
 lualine.setup {
+  options = { theme = 'powerline' },
   sections = {
     -- Default: lualine_b = {'branch', 'diff', 'diagnostics'},
     lualine_b = { 'b:buf_repository', 'b:buf_branch', 'b:lsp_mode', 'diagnostics' },
@@ -165,15 +166,11 @@ lualine.setup {
         -- tab component.
         max_length = vim.o.columns,
         mode = 2,
-        -- NOTE: Perhaps the tabline color scheme changed in the commit below,
-        -- so I specified a color close to the color before the commit.
-        --
-        -- ref. https://github.com/EdenEast/nightfox.nvim/commit/9df01a3fb3d41e1e388ded7a34fe97a19146a283
+        -- Use calmer colors for the tabs.
         tabs_color = {
           active   = { fg = '#131a24', bg = '#719cd6' },
           inactive = { fg = '#131a24', bg = '#71839b' },
         },
-
         -- ref. https://github.com/nvim-lualine/lualine.nvim#tabs-component-options
         fmt = function(name, context)
           -- Show the icon if an icon exists for the given file.
@@ -205,6 +202,6 @@ lualine.setup {
 -- so lualine doesn't display anything on the winbar.
 -- ref: https://github.com/nvim-lualine/lualine.nvim?tab=readme-ov-file#disabling-lualine
 lualine.hide({
-  place = {'winbar'},
+  place = { 'winbar' },
   unhide = false,
 })
