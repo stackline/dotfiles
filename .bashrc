@@ -68,19 +68,10 @@ if is_interactive; then
   alias rm='rm -i'               # Interactively
 
   # Git (prefix: g)
-  alias ga='fzf_git_add'
-  alias gb='git branch -v'
-  alias gc='git commit'
-  alias gcdf='git clean -df'
   alias gd='git diff'
   alias gdc='git diff --cached'
-  alias gl='git log'
-  alias glp='git log -p'
-  alias gp='git pull -p'
   alias gr='cd "$(git rev-parse --show-toplevel)"' # move to repository root
-  alias grs='git restore --staged'
   alias gs='git status'
-  alias gss='git branch | fzf | xargs git switch'
 
   if type 'nvim' >/dev/null; then
     alias vi='nvim'
@@ -89,16 +80,10 @@ if is_interactive; then
 
   # function aliases
   alias b='g++run'
-  alias d='docker'
-  alias dc='docker compose'
   alias g='fzf_cd_repository'
   alias gg='fzf_cd_organization'
   alias j='fzf_cd_directory'
-  alias k='kubectl'
-  alias dcl='fzf_docker_container_login'
-  alias drm='fzf_docker_container_remove'
   alias check-path='echo $PATH | perl -pe "s/:/\n/g"'
-  alias gem-uninstall-all-gems-except-default='gem uninstall -a -x --user-install --force'
   alias ssh-add-apple-use-keychanin='ssh-add --apple-use-keychain'
 fi
 
