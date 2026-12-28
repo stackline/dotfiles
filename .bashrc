@@ -84,7 +84,7 @@ if is_interactive; then
   alias gg='fzf_cd_organization'
   alias j='fzf_cd_directory'
   alias check-path='echo $PATH | perl -pe "s/:/\n/g"'
-  alias ssh-add-apple-use-keychanin='ssh-add --apple-use-keychain'
+  alias ssh-add-apple-use-keychain='ssh-add --apple-use-keychain'
 fi
 
 # --------------------------------------
