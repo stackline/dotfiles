@@ -45,53 +45,62 @@ if [ -f ~/.env ]; then
   set +a
 fi
 
+# "$-" expands to the flags of the shell options enabled in the current shell.
+function is_interactive() {
+  local shell_option_flags="$-"
+  [[ "${shell_option_flags}" == *i* ]]
+}
+
 # --------------------------------------
 # alias
 # --------------------------------------
-# General command aliases
-alias cp='cp -i'               # Interactively
-alias difff='git diff --no-index' # Show colored diff of two files.
-alias grep='grep --color=auto' # Colorize output
-alias less='less -R'
-alias ll='ls -al'
-alias ls='ls --color=auto'     # NOTE: GNU coreutils ls "-G" option is not Colorized.
-alias mv='mv -i'               # Interactively
-alias rg='rg -i'
-alias rm='rm -i'               # Interactively
+# Without input to answer the prompt, "rm -i" deletes nothing but still exits 0.
+if is_interactive; then
+  # General command aliases
+  alias cp='cp -i'               # Interactively
+  alias difff='git diff --no-index' # Show colored diff of two files.
+  alias grep='grep --color=auto' # Colorize output
+  alias less='less -R'
+  alias ll='ls -al'
+  alias ls='ls --color=auto'     # NOTE: GNU coreutils ls "-G" option is not Colorized.
+  alias mv='mv -i'               # Interactively
+  alias rg='rg -i'
+  alias rm='rm -i'               # Interactively
 
-# Git (prefix: g)
-alias ga='fzf_git_add'
-alias gb='git branch -v'
-alias gc='git commit'
-alias gcdf='git clean -df'
-alias gd='git diff'
-alias gdc='git diff --cached'
-alias gl='git log'
-alias glp='git log -p'
-alias gp='git pull -p'
-alias gr='cd "$(git rev-parse --show-toplevel)"' # move to repository root
-alias grs='git restore --staged'
-alias gs='git status'
-alias gss='git branch | fzf | xargs git switch'
+  # Git (prefix: g)
+  alias ga='fzf_git_add'
+  alias gb='git branch -v'
+  alias gc='git commit'
+  alias gcdf='git clean -df'
+  alias gd='git diff'
+  alias gdc='git diff --cached'
+  alias gl='git log'
+  alias glp='git log -p'
+  alias gp='git pull -p'
+  alias gr='cd "$(git rev-parse --show-toplevel)"' # move to repository root
+  alias grs='git restore --staged'
+  alias gs='git status'
+  alias gss='git branch | fzf | xargs git switch'
 
-if type 'nvim' >/dev/null; then
-  alias vi='nvim'
-  alias vim='nvim'
+  if type 'nvim' >/dev/null; then
+    alias vi='nvim'
+    alias vim='nvim'
+  fi
+
+  # function aliases
+  alias b='g++run'
+  alias d='docker'
+  alias dc='docker compose'
+  alias g='fzf_cd_repository'
+  alias gg='fzf_cd_organization'
+  alias j='fzf_cd_directory'
+  alias k='kubectl'
+  alias dcl='fzf_docker_container_login'
+  alias drm='fzf_docker_container_remove'
+  alias check-path='echo $PATH | perl -pe "s/:/\n/g"'
+  alias gem-uninstall-all-gems-except-default='gem uninstall -a -x --user-install --force'
+  alias ssh-add-apple-use-keychanin='ssh-add --apple-use-keychain'
 fi
-
-# function aliases
-alias b='g++run'
-alias d='docker'
-alias dc='docker compose'
-alias g='fzf_cd_repository'
-alias gg='fzf_cd_organization'
-alias j='fzf_cd_directory'
-alias k='kubectl'
-alias dcl='fzf_docker_container_login'
-alias drm='fzf_docker_container_remove'
-alias check-path='echo $PATH | perl -pe "s/:/\n/g"'
-alias gem-uninstall-all-gems-except-default='gem uninstall -a -x --user-install --force'
-alias ssh-add-apple-use-keychanin='ssh-add --apple-use-keychain'
 
 # --------------------------------------
 # Helper functions
@@ -120,11 +129,6 @@ function nvim-bench() {
     { time nvim "$file" +qa; } 2>"$tmpfile"; grep real "$tmpfile"
   done
   command rm "$tmpfile"
-}
-
-function is_interactive() {
-  local shell_option_flags="$-"
-  [[ "${shell_option_flags}" == *i* ]]
 }
 
 # --------------------------------------
@@ -196,8 +200,10 @@ function check-trailing-character-hexdump() {
 # --------------------------------------
 export BASH_COMPLETION_COMPAT_IGNORE='glow|golangci-lint|minikube|k6|kubectl|kustomize|rg|tbls|tree-sitter'
 
-readonly BASH_COMPLETION_SH_PATH="$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
-[ -r "$BASH_COMPLETION_SH_PATH" ] && . "$BASH_COMPLETION_SH_PATH"
+if is_interactive; then
+  readonly BASH_COMPLETION_SH_PATH="$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+  [ -r "$BASH_COMPLETION_SH_PATH" ] && . "$BASH_COMPLETION_SH_PATH"
+fi
 
 PATH=$(dietpath_wrapper)
 export PATH
